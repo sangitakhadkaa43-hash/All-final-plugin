@@ -1,0 +1,21 @@
+Got it—use "%USERPROFILE%\Downloads\Mark LVI Main" with quotes in CMD so the spaces don't break cd.
+1. Enter Mark LVI Main & Check for the Plugin File
+(cd /d "%USERPROFILE%\Downloads\Mark LVI Main"
+dir /b jarvis_exhibition_plugin.py)
+
+(If it's inside a subfolder like plugins, run dir /s /b jarvis_exhibition_plugin.py to see its exact path.)
+2. Check Which Dependencies Are Missing
+(python -c "import importlib.util; mods=['psutil','playwright','pyautogui','winsdk']; missing=[m for m in mods if importlib.util.find_spec(m) is None]; print('Missing:', missing or 'NONE')"
+
+3. Install Only What's Missing + Playwright Chromium
+(python -m pip install psutil playwright pyautogui
+python -m playwright install chromium)
+
+(Optional for Windows toast notifications:( python -m pip install winsdk.)
+4. Verify & Run
+
+(python -m py_compile jarvis_exhibition_plugin.py
+python -c "import jarvis_exhibition_plugin; print('Plugin OK')"
+python jarvis_exhibition_plugin.py)
+
+If python isn't on your PATH in CMD, swap python for py -3 in those lines.
