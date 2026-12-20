@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""jarvis_exhibition_plugin.py - Prashant 56 (final, single file)
+"""jarvis_exhibition_plugin.py - Prashant 56 (upgraded single file)
 Feed recognized speech text to Jarvis.handle(text). handle() never raises.
 Run Jarvis in its own thread if your speech loop is async.
 """
@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio, base64, ctypes, difflib, json, mimetypes, os, platform, re, subprocess, sys, time
 import concurrent.futures as cf
 import urllib.parse
+from dataclasses import dataclass, field
 from pathlib import Path
 import psutil
 from playwright.sync_api import sync_playwright, Error as PWError
@@ -30,6 +31,14 @@ BROWSERS = {
     "chrome": {"channel": "chrome", "exe": []},
 }
 ALIASES = {"microsoft edge": "edge", "google chrome": "chrome", "brave browser": "brave"}
+
+ORDINALS = {
+    "first": 0, "1st": 0, "one": 0,
+    "second": 1, "2nd": 1, "two": 1,
+    "third": 2, "3rd": 2, "three": 2,
+    "fourth": 3, "4th": 3, "four": 3,
+    "fifth": 4, "5th": 4, "five": 4,
+}
 
 YT_KEYS = {"play": "k", "pause": "k", "mute": "m", "unmute": "m", "fullscreen": "f",
            "next": "Shift+N", "previous": "Shift+P", "louder": "ArrowUp", "quieter": "ArrowDown",
@@ -56,6 +65,43 @@ SCROLL_JS = """([dir]) => {
   return best ? 'inner container' : 'page';
 }"""
 
+COLLECT_TARGETS_JS = """() => {
+  const isVis = el => {
+    const r = el.getBoundingClientRect();
+    const s = getComputedStyle(el);
+    return r.width > 4 && r.height > 4 && s.visibility !== 'hidden' && s.display !== 'none' && parseFloat(s.opacity || '1') > 0;
+  };
+  const clean = t => (t || '').replace(/\\s+/g, ' ').trim();
+  const sel = [
+    'li.b_algo h2 a', '#search a:has(h3)', "[data-testid='result-title-a']",
+    'a[href]', 'button', '[role="button"]', '[role="link"]', '[role="tab"]', '[role="menuitem"]',
+    'input[type="submit"]', 'summary'
+  ].join(',');
+  const out = [];
+  const seen = new Set();
+  let idx = 0;
+  for (const el of document.querySelectorAll(sel)) {
+    if (!isVis(el)) continue;
+    const text = clean(el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('alt') || '');
+    const href = el.tagName === 'A' ? (el.href || '') : '';
+    const isResult = el.matches('li.b_algo h2 a, #search a:has(h3), [data-testid="result-title-a"]');
+    if (!text && !href) continue;
+    const key = `${text}|${href}|${el.tagName}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    el.setAttribute('data-jarvis-idx', String(idx));
+    out.push({
+      idx: idx++,
+      tag: el.tagName.toLowerCase(),
+      role: el.getAttribute('role') || '',
+      text: text.slice(0, 140),
+      href: href.slice(0, 220),
+      isResult
+    });
+  }
+  return out.slice(0, 250);
+}"""
+
 RESULT_SELECTORS = ["li.b_algo h2 a", "#search a:has(h3)", "[data-testid='result-title-a']",
                     "main a[href^='http']:visible", "a[href^='http']:visible"]
 
@@ -67,6 +113,36 @@ def ask_yes_no(prompt: str) -> bool:
         return False
 
 
+def _norm(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
+
+
+def _score_target(query: str, item: dict) -> float:
+    q = _norm(query)
+    if not q:
+        return 0.0
+    text = _norm(item.get("text", ""))
+    href = _norm(item.get("href", ""))
+    hay = f"{text} {href}".strip()
+    if not hay:
+        return 0.0
+    score = 0.0
+    if text == q:
+        score += 1.0
+    elif q in text:
+        score += 0.78
+    elif q in hay:
+        score += 0.55
+    q_words = set(q.split())
+    t_words = set(text.split())
+    if q_words:
+        score += 0.45 * (len(q_words & t_words) / len(q_words))
+    score += 0.35 * difflib.SequenceMatcher(None, q, text or href).ratio()
+    if item.get("tag") in ("a", "button") or item.get("role") in ("link", "button", "tab", "menuitem"):
+        score += 0.08
+    return score
+
+
 # ======================= BROWSER HUB =======================
 class BrowserHub:
     def __init__(self):
@@ -75,6 +151,8 @@ class BrowserHub:
         self.current: str | None = None
         self.active = None
         self.last_used: dict = {}
+        self.last_channel: str = "whatsapp"
+        self.last_contact: str | None = None
 
     def _exe(self, name):
         return next((p for p in BROWSERS[name]["exe"] if Path(p).exists()), None)
@@ -139,6 +217,70 @@ class BrowserHub:
         where = self.page().evaluate(SCROLL_JS, [direction])
         return f"Scrolled {direction} ({where})."
 
+    def _click_element_by_idx(self, pg, idx: int, label: str) -> str:
+        loc = pg.locator(f"[data-jarvis-idx='{idx}']").first
+        loc.scroll_into_view_if_needed(timeout=4000)
+        with pg.context.expect_page(timeout=2000) as popup_info:
+            try:
+                loc.click(timeout=5000)
+                target_pg = pg
+                try:
+                    popup = popup_info.value
+                    popup.wait_for_load_state("domcontentloaded", timeout=15000)
+                    self.active = popup
+                    popup.bring_to_front()
+                    target_pg = popup
+                except Exception:
+                    target_pg.wait_for_load_state("domcontentloaded", timeout=10000)
+                return f"Opened/clicked '{label[:60]}' -> {target_pg.title()[:60]}."
+            except PWError:
+                raise
+
+    def click_ordinal_result(self, ordinal_word: str) -> str:
+        idx_wanted = ORDINALS.get(ordinal_word.lower())
+        if idx_wanted is None:
+            return f"Unknown ordinal '{ordinal_word}'."
+        pg = self.page()
+        items = pg.evaluate(COLLECT_TARGETS_JS)
+        results = [it for it in items if it.get("isResult")]
+        pool = results if results else [it for it in items if it.get("href", "").startswith("http")]
+        if not pool:
+            return self.click_first_result() if idx_wanted == 0 else "No clickable webpages found on this page."
+        if idx_wanted >= len(pool):
+            return f"Only {len(pool)} result(s) found; couldn't open #{idx_wanted + 1}."
+        chosen = pool[idx_wanted]
+        return self._click_element_by_idx(pg, chosen["idx"], chosen.get("text") or chosen.get("href") or f"result {idx_wanted + 1}")
+
+    def click_inside_or_by_name(self, target: str) -> str:
+        target = target.strip()
+        ord_match = re.match(r"^(?:the\s+)?(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th)(?:\s+(?:result|link|webpage|website|page))?$", target, re.I)
+        if ord_match:
+            return self.click_ordinal_result(ord_match.group(1))
+
+        pg = self.page()
+        # 1. Try exact/accessible Playwright roles first for inside-page controls
+        for role in ("button", "link", "tab", "menuitem"):
+            loc = pg.get_by_role(role, name=re.compile(re.escape(target), re.I)).first
+            try:
+                if loc.count() and loc.is_visible():
+                    loc.scroll_into_view_if_needed(timeout=2000)
+                    loc.click(timeout=3500)
+                    return f"Clicked {role} '{target}'."
+            except PWError:
+                pass
+
+        # 2. Score all visible links/buttons/results on the page
+        items = pg.evaluate(COLLECT_TARGETS_JS)
+        if not items:
+            return f"Couldn't find '{target}' on this page."
+        ranked = sorted((( _score_target(target, it), it) for it in items), key=lambda x: x[0], reverse=True)
+        best_score, best = ranked[0]
+        if best_score < 0.35:
+            suggestions = [it["text"] for _, it in ranked[:3] if it.get("text")]
+            hint = f" Closest matches: {', '.join(suggestions)}." if suggestions else ""
+            return f"Not confident enough to click '{target}'.{hint}"
+        return self._click_element_by_idx(pg, best["idx"], best.get("text") or best.get("href") or target)
+
     def click_first_result(self):
         pg = self.page()
         for sel in RESULT_SELECTORS:
@@ -166,6 +308,7 @@ class BrowserHub:
         msg.click(timeout=10000)
         pg.keyboard.type(text, delay=20)
         pg.keyboard.press("Enter")
+        self.last_channel, self.last_contact = "messenger", contact
         return f"Message sent to {contact}."
 
     def download_first_image(self, query: str):
@@ -259,10 +402,22 @@ def safe_open_file(raw: str, confirm=ask_yes_no) -> str:
     return f"Opened {p.name}."
 
 
-# ======================= WHATSAPP / X / YOUTUBE / SYSTEM / NOTIFICATIONS =======================
+# ======================= AUTO-REPLY RULES & EXTRAS =======================
+@dataclass
+class AutoReplyRule:
+    sender: str
+    reply_text: str
+    channel: str = "any"
+    cooldown_s: int = 300
+    last_replied_at: float = 0.0
+    last_seen_sig: str = ""
+
+
 class Extras:
-    def __init__(self, hub: BrowserHub, confirm):
+    def __init__(self, hub: BrowserHub, confirm, auto_send_replies: bool = False):
         self.hub, self.confirm = hub, confirm
+        self.auto_send_replies = auto_send_replies
+        self.rules: dict[str, AutoReplyRule] = {}
 
     # ---- WhatsApp Web
     def _wa_open_chat(self, contact):
@@ -279,24 +434,118 @@ class Extras:
         pg.wait_for_timeout(1000)
         header = pg.locator("#main header").first
         header.wait_for(state="visible", timeout=8000)
-        return (pg, header.inner_text().split("\n")[0]), None
+        who = header.inner_text().split("\n")[0]
+        self.hub.last_channel, self.hub.last_contact = "whatsapp", who
+        return (pg, who), None
 
     def whatsapp_open(self, contact):
         res, err = self._wa_open_chat(contact)
         return err or f"Opened WhatsApp chat with {res[1]}."
 
-    def whatsapp_send(self, contact, text):
+    def whatsapp_send(self, contact, text, skip_confirm: bool = False):
         res, err = self._wa_open_chat(contact)
         if err:
             return err
         pg, who = res
-        if not self.confirm(f"Send to '{who}' on WhatsApp: \"{text}\"?"):
+        if not skip_confirm and not self.confirm(f"Send to '{who}' on WhatsApp: \"{text}\"?"):
             return "Cancelled. Nothing was sent."
         box = pg.locator("#main footer div[contenteditable='true']").first
         box.click()
         pg.keyboard.type(text, delay=15)
         pg.keyboard.press("Enter")
         return f"WhatsApp message sent to {who}."
+
+    def reply_message(self, contact: str | None, text: str) -> str:
+        target = (contact or self.hub.last_contact or "").strip()
+        if not target:
+            return "No recent conversation to reply to. Specify who to reply to."
+        if self.hub.last_channel == "messenger":
+            return self.hub.messenger(target, text)
+        return self.whatsapp_send(target, text)
+
+    def call_person(self, target: str) -> str:
+        cleaned = target.strip()
+        phone_match = re.fullmatch(r"[\+\d\s\-()]{6,}", cleaned)
+        if phone_match:
+            digits = re.sub(r"[^\d+]", "", cleaned)
+            if not self.confirm(f"Place a phone call to {digits} using your system dialer?"):
+                return "Cancelled."
+            uri = f"tel:{digits}"
+            if platform.system() == "Windows":
+                os.startfile(uri)  # noqa
+            elif platform.system() == "Darwin":
+                subprocess.Popen(["open", uri])
+            else:
+                subprocess.Popen(["xdg-open", uri])
+            return f"Opened dialer for {digits} (answer/talk on your device)."
+
+        # Web chat call UI cannot reliably stream audio through Playwright
+        pg = self.hub.new_tab("https://web.whatsapp.com/")
+        res, err = self._wa_open_chat(cleaned)
+        if err:
+            return f"{err} Note: browser automation cannot stream voice audio for calls."
+        _, who = res
+        return f"Opened chat with {who}. Click the call button manually (Playwright cannot stream voice audio)."
+
+    # ---- Auto-reply rules
+    def add_auto_reply(self, sender: str, reply_text: str) -> str:
+        key = _norm(sender)
+        self.rules[key] = AutoReplyRule(sender=sender.strip(), reply_text=reply_text.strip())
+        return f"Auto-reply set: if {sender.strip()} messages me, reply \"{reply_text.strip()}\"."
+
+    def remove_auto_reply(self, sender: str | None = None) -> str:
+        if not sender:
+            self.rules.clear()
+            return "Cleared all auto-reply rules."
+        key = _norm(sender)
+        if self.rules.pop(key, None):
+            return f"Removed auto-reply rule for {sender}."
+        return f"No auto-reply rule found for {sender}."
+
+    def list_auto_replies(self) -> str:
+        if not self.rules:
+            return "No active auto-reply rules."
+        return "; ".join(f"{r.sender} -> \"{r.reply_text}\"" for r in self.rules.values())
+
+    def check_and_apply_auto_replies(self) -> str:
+        if not self.rules:
+            return "No auto-reply rules configured."
+        ctx = self.hub.ctxs.get(self.hub.current)
+        if not ctx:
+            return "No browser session open to check WhatsApp Web messages."
+        wa_pg = next((p for p in ctx.pages if not p.is_closed() and "web.whatsapp.com" in p.url), None)
+        if not wa_pg:
+            return "Open WhatsApp Web first to scan incoming messages."
+
+        wa_pg.bring_to_front()
+        chats = wa_pg.evaluate("""() => {
+          const rows = [...document.querySelectorAll('#pane-side [role="listitem"]')];
+          return rows.slice(0, 20).map(r => {
+            const txt = (r.innerText || '').split('\\n').map(s => s.trim()).filter(Boolean);
+            const hasUnread = !!r.querySelector('[aria-label*="unread"], span[data-testid="icon-unread-count"]');
+            return {title: txt[0] || '', preview: txt.slice(1).join(' | '), hasUnread};
+          });
+        }""")
+        now = time.time()
+        actions = []
+        for ch in chats:
+            title = ch.get("title", "")
+            preview = ch.get("preview", "")
+            if not ch.get("hasUnread"):
+                continue
+            for key, rule in self.rules.items():
+                if key and (key in _norm(title) or _norm(title) in key):
+                    sig = f"{title}:{preview}"
+                    if sig == rule.last_seen_sig and (now - rule.last_replied_at) < rule.cooldown_s:
+                        continue
+                    rule.last_seen_sig = sig
+                    if not self.auto_send_replies and not self.confirm(f"Auto-reply to '{title}' with \"{rule.reply_text}\"?"):
+                        actions.append(f"Skipped auto-reply to {title}.")
+                        continue
+                    res = self.whatsapp_send(title, rule.reply_text, skip_confirm=True)
+                    rule.last_replied_at = time.time()
+                    actions.append(res)
+        return " ".join(actions) or "No matching unread messages needed an auto-reply."
 
     # ---- X / Twitter
     @staticmethod
@@ -325,6 +574,7 @@ class Extras:
         pg.locator("[data-testid='dmComposerTextInput']").click()
         pg.keyboard.type(text, delay=15)
         pg.locator("[data-testid='dmComposerSendButton']").click()
+        self.hub.last_channel, self.hub.last_contact = "x", name
         return f"DM sent to {name}."
 
     # ---- YouTube
@@ -375,7 +625,7 @@ class Extras:
             return "Locked."
         return "Lock is only wired for Windows."
 
-    # ---- notifications (calls are announced; answer them on your phone)
+    # ---- notifications
     def read_notifications(self):
         try:
             with cf.ThreadPoolExecutor(1) as ex:
@@ -412,9 +662,23 @@ class Extras:
 def extra_routes(x: Extras):
     yt = "|".join(YT_KEYS)
     return [
-        (r"^(?:whatsapp|message on whatsapp) (.+?) (?:saying|that|:) (.+)$", lambda m: x.whatsapp_send(m[1], m[2]), False, "whatsapp john saying hello"),
+        (r"^(?:if|when) (.+?) messages? me[,]?\s*(?:then\s+)?reply\s+(.+)$",
+         lambda m: x.add_auto_reply(m[1], m[2]), False, "if john messages me reply i am not ready"),
+        (r"^auto reply to (.+?) (?:with|saying|:) (.+)$",
+         lambda m: x.add_auto_reply(m[1], m[2]), False, "auto reply to john with busy"),
+        (r"^(?:list|show) auto replies$", lambda m: x.list_auto_replies(), False, "list auto replies"),
+        (r"^(?:stop|clear) auto replying(?: to (.+))?$",
+         lambda m: x.remove_auto_reply(m[1] if m.lastindex else None), False, "stop auto replying"),
+        (r"^(?:check messages|run auto replies)$",
+         lambda m: x.check_and_apply_auto_replies(), False, "check messages"),
+        (r"^reply(?: to (.+?))? (?:saying|that|:) (.+)$",
+         lambda m: x.reply_message(m[1], m[2]), True, "reply saying i am not ready"),
+        (r"^call (.+)$", lambda m: x.call_person(m[1]), True, "call john"),
+        (r"^(?:whatsapp|message on whatsapp) (.+?) (?:saying|that|:) (.+)$",
+         lambda m: x.whatsapp_send(m[1], m[2]), False, "whatsapp john saying hello"),
         (r"^open (.+?)(?:'s)? whatsapp(?: chat)?$", lambda m: x.whatsapp_open(m[1]), False, "open john whatsapp chat"),
-        (r"^(?:dm|twitter message|x message) (.+?) (?:saying|that|:) (.+)$", lambda m: x.x_dm(m[1], m[2]), False, "dm john saying hello"),
+        (r"^(?:dm|twitter message|x message) (.+?) (?:saying|that|:) (.+)$",
+         lambda m: x.x_dm(m[1], m[2]), False, "dm john saying hello"),
         (r"^(?:open|show) (.+?) on (?:twitter|x)$", lambda m: x.x_open(m[1]), False, "open john on twitter"),
         (r"^(?:play|search youtube for) (.+?)(?: on youtube)?$", lambda m: x.yt_play(m[1]), False, "play lofi on youtube"),
         (rf"^youtube ({yt})$", lambda m: x.yt_control(m[1]), False, "youtube pause"),
@@ -427,7 +691,7 @@ def extra_routes(x: Extras):
 
 # ======================= JARVIS ROUTER =======================
 class Jarvis:
-    def __init__(self, confirm=ask_yes_no, speak=print):
+    def __init__(self, confirm=ask_yes_no, speak=print, auto_send_replies: bool = False):
         self.hub = BrowserHub()
         self.confirm, self.say = confirm, speak
         B = r"(brave|edge|microsoft edge|chrome|google chrome)"
@@ -437,7 +701,10 @@ class Jarvis:
             (r"^search (?:for )?(.+)$", lambda m: self.hub.search(m[1]), False, "search for flowers"),
             (r"^scroll (up|down|to top|to bottom|top|bottom)$",
              lambda m: self.hub.scroll(m[1].replace("to ", "")), False, "scroll down"),
-            (r"^click (?:on )?(?:the )?first result$", lambda m: self.hub.click_first_result(), False, "click first result"),
+            (r"^click (?:on )?(?:the )?(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th)(?:\s+(?:result|link|webpage|website|page))?$",
+             lambda m: self.hub.click_ordinal_result(m[1]), False, "click second webpage"),
+            (r"^click (?:on )?(.+)$",
+             lambda m: self.hub.click_inside_or_by_name(m[1]), False, "click sign in"),
             (r"^(?:message|text) (.+?) (?:saying|that|:) (.+)$",
              lambda m: self.hub.messenger(m[1], m[2]), True, "message john saying hello"),
             (r"^download (?:the )?first image (?:of |for |from search |from )?(.+)$",
@@ -446,7 +713,7 @@ class Jarvis:
             (r"^(?:ram|memory) status$", lambda m: f"RAM at {psutil.virtual_memory().percent:.0f}%.", False, "memory status"),
             (r"^close idle tabs$", lambda m: f"Closed {self.hub.close_idle(60)} idle tab(s).", False, "close idle tabs"),
         ]
-        self.extras = Extras(self.hub, self.confirm)
+        self.extras = Extras(self.hub, self.confirm, auto_send_replies=auto_send_replies)
         self.routes[:0] = extra_routes(self.extras)
 
     def _open(self, name):
