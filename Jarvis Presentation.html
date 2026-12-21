@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mark 56 Jarvis — Science Exhibition Pitch (Enhanced)</title>
+    <style>
+        /* =========================================================
+         * MARK 56 JARVIS(By Prashant Tripathi)— EXHIBITION EDITION (ENHANCED, ZERO DEPENDENCIES)
+         * ========================================================= */
+        :root {
+            --bg-dark: #01060f;
+            --bg-panel: rgba(8, 26, 50, 0.88);
+            --cyan: #00e5ff;
+            --cyan-dim: rgba(0, 229, 255, 0.3);
+            --gold: #ffb300;
+            --gold-dim: rgba(255, 179, 0, 0.35);
+            --emerald: #34d399;
+            --text-main: #edf9ff;
+            --text-muted: rgba(186, 230, 253, 0.85);
+            --font-display: "Segoe UI", "Trebuchet MS", system-ui, sans-serif;
+            --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            line-height: 1.6;
+            overflow-x: hidden;
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(0, 180, 255, 0.3), transparent 60%),
+                linear-gradient(rgba(0, 229, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 229, 255, 0.05) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+            background-attachment: fixed;
+        }
+
+        /* Sticky Top Navigation Bar */
+        .top-nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.8rem 1.5rem;
+            background: rgba(1, 6, 15, 0.96);
+            border-bottom: 2px solid var(--cyan-dim);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-decoration: none;
+            color: inherit;
+            flex-shrink: 0;
+        }
+
+        .brand-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--cyan);
+            box-shadow: 0 0 18px var(--cyan), 0 0 35px var(--cyan);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .brand-title {
+            font-family: var(--font-display);
+            font-size: 1.05rem;
+            font-weight: 900;
+            letter-spacing: 0.16em;
+            color: var(--cyan);
+            text-shadow: 0 0 15px rgba(0, 229, 255, 0.6);
+        }
+
+        .brand-title span {
+            color: var(--gold);
+            text-shadow: 0 0 15px rgba(255, 179, 0, 0.6);
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            text-decoration: none;
+            padding: 0.5rem 0.85rem;
+            border-radius: 8px;
+            transition: color 0.2s, background 0.2s, box-shadow 0.2s;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: var(--cyan);
+            background: rgba(0, 229, 255, 0.18);
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.3);
+        }
+
+        .btn-fs {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #01060f;
+            background: linear-gradient(135deg, var(--cyan), #0088ff);
+            border: none;
+            border-radius: 10px;
+            padding: 0.6rem 1rem;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(0, 229, 255, 0.45);
+            transition: transform 0.15s, box-shadow 0.25s;
+            letter-spacing: 0.06em;
+        }
+
+        .btn-fs:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(0, 229, 255, 0.8);
+        }
+
+        /* Main Vertical Container */
+        .container {
+            width: 100%;
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        section.hud-section {
+            min-height: 72vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 4rem 0;
+            border-bottom: 2px solid rgba(0, 229, 255, 0.18);
+            scroll-margin-top: 70px;
+        }
+
+        section.hud-section:last-child {
+            border-bottom: none;
+        }
+
+        .section-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0.7rem;
+            margin-bottom: 2rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 2px solid rgba(0, 229, 255, 0.3);
+        }
+
+        .eyebrow {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--gold);
+            text-shadow: 0 0 8px rgba(255, 179, 0, 0.4);
+        }
+
+        .section-title {
+            font-family: var(--font-display);
+            font-size: clamp(1.8rem, 3.8vw, 2.6rem);
+            font-weight: 900;
+            color: #ffffff;
+            letter-spacing: 0.02em;
+        }
+
+        .section-title span {
+            color: var(--cyan);
+            text-shadow: 0 0 18px rgba(0, 229, 255, 0.7);
+        }
+
+        /* Glass HUD Panel */
+        .hud-panel {
+            position: relative;
+            background: var(--bg-panel);
+            border: 1.5px solid var(--cyan-dim);
+            border-radius: 14px;
+            padding: 1.5rem;
+            box-shadow: 0 0 30px rgba(0, 229, 255, 0.08), inset 0 0 30px rgba(0, 229, 255, 0.03);
+            transition: border-color 0.25s, transform 0.25s, background 0.25s, box-shadow 0.25s;
+            backdrop-filter: blur(4px);
+        }
+
+        .hud-panel::before,
+        .hud-panel::after {
+            content: "";
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-color: var(--cyan);
+            border-style: solid;
+            pointer-events: none;
+            transition: border-color 0.25s;
+        }
+
+        .hud-panel::before {
+            top: -2px; left: -2px;
+            border-width: 2.5px 0 0 2.5px;
+            border-top-left-radius: 14px;
+        }
+
+        .hud-panel::after {
+            bottom: -2px; right: -2px;
+            border-width: 0 2.5px 2.5px 0;
+            border-bottom-right-radius: 14px;
+        }
+
+        .hud-panel:hover {
+            border-color: var(--cyan);
+            box-shadow: 0 0 40px rgba(0, 229, 255, 0.2);
+        }
+
+        /* Section 1: Hero */
+        .hero-layout {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 2.5rem;
+        }
+
+        .hero-text {
+            flex: 1 1 380px;
+        }
+
+        .hero-badge {
+            display: inline-block;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--gold);
+            background: rgba(255, 179, 0, 0.15);
+            border: 1.5px solid var(--gold-dim);
+            border-radius: 999px;
+            padding: 0.35rem 1rem;
+            margin-bottom: 1.2rem;
+            box-shadow: 0 0 15px rgba(255, 179, 0, 0.15);
+        }
+
+        .hero-title {
+            font-family: var(--font-display);
+            font-size: clamp(2.8rem, 7vw, 4.8rem);
+            font-weight: 900;
+            line-height: 1.05;
+            letter-spacing: 0.05em;
+            color: #ffffff;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 30px rgba(0, 229, 255, 0.3);
+        }
+
+        .hero-title span {
+            color: var(--cyan);
+            text-shadow: 0 0 30px rgba(0, 229, 255, 0.9);
+        }
+
+        .hero-tagline {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            max-width: 520px;
+            margin-bottom: 1.8rem;
+            line-height: 1.5;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .btn-primary {
+            display: inline-block;
+            font-family: var(--font-display);
+            font-size: 0.95rem;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            text-decoration: none;
+            color: #01060f;
+            background: linear-gradient(135deg, var(--cyan), #0088ff);
+            padding: 0.85rem 1.6rem;
+            border-radius: 12px;
+            box-shadow: 0 0 25px rgba(0, 229, 255, 0.5);
+            transition: transform 0.2s, box-shadow 0.25s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-primary:hover { 
+            transform: translateY(-3px); 
+            box-shadow: 0 0 40px rgba(0, 229, 255, 0.85);
+        }
+
+        .cue-text {
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .kbd {
+            display: inline-block;
+            padding: 0.2rem 0.5rem;
+            border: 1.5px solid var(--cyan-dim);
+            border-radius: 6px;
+            background: rgba(0, 229, 255, 0.12);
+            color: var(--cyan);
+            font-weight: 700;
+            margin: 0 0.15rem;
+        }
+
+        .hero-visual {
+            flex: 1 1 280px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .arc-box {
+            width: min(320px, 80vw);
+            height: min(320px, 80vw);
+            filter: drop-shadow(0 0 35px rgba(0, 229, 255, 0.35));
+        }
+
+        /* Animations */
+        @keyframes spin-cw { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes spin-ccw { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+        @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.12); opacity: 1; } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        .spin-slow { transform-origin: 150px 150px; animation: spin-cw 25s linear infinite; }
+        .spin-med { transform-origin: 150px 150px; animation: spin-ccw 14s linear infinite; }
+        .spin-fast { transform-origin: 150px 150px; animation: spin-cw 7s linear infinite; }
+        .pulse-core { transform-origin: 150px 150px; animation: pulse 2.5s ease-in-out infinite; }
+        .float-visual { animation: float 5s ease-in-out infinite; }
+
+        /* Section 2: How It Works Flow */
+        .flow-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.2rem;
+        }
+
+        .flow-card {
+            cursor: pointer;
+            text-align: left;
+            padding: 1.5rem;
+            transition: border-color 0.25s, transform 0.25s, background 0.25s, box-shadow 0.25s;
+        }
+
+        .flow-card:hover,
+        .flow-card.active {
+            border-color: var(--cyan);
+            background: rgba(0, 229, 255, 0.16);
+            transform: translateY(-4px);
+            box-shadow: 0 0 30px rgba(0, 229, 255, 0.35);
+        }
+
+        .flow-step {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--gold);
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+
+        .flow-title {
+            font-family: var(--font-display);
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 0.4rem;
+            letter-spacing: 0.02em;
+        }
+
+        .flow-short {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .pitch-note {
+            margin-top: 1.8rem;
+            border-color: var(--gold-dim);
+            background: rgba(8, 26, 50, 0.95);
+            border-width: 2px;
+            padding: 1.6rem;
+        }
+
+        .pitch-note-title {
+            font-family: var(--font-display);
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--cyan);
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 12px rgba(0, 229, 255, 0.4);
+            letter-spacing: 0.02em;
+        }
+
+        .pitch-note-body {
+            font-size: 1.02rem;
+            color: var(--text-main);
+            line-height: 1.65;
+        }
+
+        /* Section 3: Key Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .stat-card {
+            text-align: center;
+            padding: 1.8rem 1.2rem;
+        }
+
+        .stat-label {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-family: var(--font-display);
+            font-size: clamp(2.2rem, 4vw, 2.9rem);
+            font-weight: 900;
+            color: var(--cyan);
+            text-shadow: 0 0 18px rgba(0, 229, 255, 0.6);
+            margin: 0.5rem 0;
+            letter-spacing: 0.02em;
+        }
+
+        .stat-value.gold {
+            color: var(--gold);
+            text-shadow: 0 0 18px rgba(255, 179, 0, 0.55);
+        }
+
+        .stat-bar-track {
+            width: 100%;
+            height: 10px;
+            background: rgba(1, 6, 15, 0.9);
+            border: 1.5px solid rgba(0, 229, 255, 0.3);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 0.7rem;
+        }
+
+        .stat-bar-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #0077ff, var(--cyan));
+            transition: width 1s cubic-bezier(0.22, 1, 0.36, 1);
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.4);
+        }
+
+        .stat-bar-fill.gold {
+            background: linear-gradient(90deg, #b45309, var(--gold));
+            box-shadow: 0 0 10px rgba(255, 179, 0, 0.4);
+        }
+
+        .stat-bar-fill.green {
+            background: linear-gradient(90deg, #059669, var(--emerald));
+            box-shadow: 0 0 10px rgba(52, 211, 153, 0.4);
+        }
+
+        /* Section 4: Impact & Future */
+        .impact-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.4rem;
+        }
+
+        .impact-card h3 {
+            font-family: var(--font-display);
+            font-size: 1.2rem;
+            color: var(--cyan);
+            margin-bottom: 0.8rem;
+            text-shadow: 0 0 12px rgba(0, 229, 255, 0.35);
+            letter-spacing: 0.02em;
+        }
+
+        .impact-card.gold h3 {
+            color: var(--gold);
+            text-shadow: 0 0 12px rgba(255, 179, 0, 0.35);
+        }
+
+        .impact-card ul {
+            padding-left: 1.3rem;
+            color: var(--text-muted);
+            font-size: 0.98rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            line-height: 1.55;
+        }
+
+        .impact-card li::marker {
+            color: var(--cyan);
+        }
+
+        .impact-card.gold li::marker {
+            color: var(--gold);
+        }
+
+        .closing-line {
+            text-align: center;
+            margin-top: 2.5rem;
+            padding-top: 1rem;
+        }
+
+        .closing-quote {
+            font-family: var(--font-display);
+            font-size: clamp(1.5rem, 3.2vw, 2rem);
+            color: var(--cyan);
+            letter-spacing: 0.16em;
+            text-shadow: 0 0 22px rgba(0, 229, 255, 0.7);
+            margin-bottom: 1rem;
+            font-weight: 800;
+        }
+
+        /* Non-blocking Toast */
+        .toast {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            z-index: 200;
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            color: var(--text-main);
+            background: rgba(8, 26, 50, 0.98);
+            border: 2px solid var(--gold);
+            border-radius: 10px;
+            padding: 0.8rem 1.2rem;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(12px);
+            transition: opacity 0.25s, transform 0.25s;
+            box-shadow: 0 0 25px rgba(255, 179, 0, 0.3);
+            font-weight: 600;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            border-top: 2px solid rgba(0, 229, 255, 0.2);
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            background: rgba(1, 6, 15, 0.8);
+        }
+
+        @media (max-width: 720px) {
+            .nav-links { display: none; }
+            section.hud-section { min-height: auto; padding: 3rem 0; }
+            .hero-title { font-size: 2.4rem; }
+            .container { padding: 0 1.2rem; }
+            .btn-fs span { display: none; }
+            .btn-fs { padding: 0.6rem 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sticky Top Navigation Bar -->
+    <header class="top-nav">
+        <a href="#home" class="brand">
+            <span class="brand-dot"></span>
+            <span class="brand-title">MARK 56 <span>JARVIS</span></span>
+        </a>
+
+        <nav class="nav-links" aria-label="Quick jump navigation">
+            <a href="#home" class="active">Home</a>
+            <a href="#how-it-works">How It Works</a>
+            <a href="#stats">Stats</a>
+            <a href="#future">Future</a>
+        </nav>
+
+        <button id="btn-fullscreen" class="btn-fs" type="button" aria-label="Toggle full screen">
+            <svg id="fs-expand" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+            </svg>
+            <svg id="fs-exit" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/>
+            </svg>
+            <span id="fs-label">Full Screen</span>
+        </button>
+    </header>
+
+    <main class="container">
+
+        <!-- 1. HERO / TITLE -->
+        <section id="home" class="hud-section">
+            <div class="hero-layout">
+                <div class="hero-text">
+                    <div class="hero-badge">● Science Exhibition Pitch</div>
+                    <h1 class="hero-title">MARK 56<br><span>JARVIS</span></h1>
+                    <p class="hero-tagline">
+                        A fast, voice-controlled autonomous AI assistant built to understand commands, control hardware, and respond in real time.
+                    </p>
+                    <div class="hero-actions">
+                        <a href="#how-it-works" class="btn-primary">Start Pitch ↓</a>
+                        <span class="cue-text">Press <span class="kbd">F</span> for Full Screen</span>
+                    </div>
+                </div>
+
+                <!-- Animated SVG Arc Reactor -->
+                <div class="hero-visual float-visual">
+                    <div class="arc-box">
+                        <svg viewBox="0 0 300 300" width="100%" height="100%" aria-label="Animated Mark 56 Arc Reactor">
+                            <defs>
+                                <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+                                    <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+                                    <stop offset="45%" stop-color="#00e5ff" stop-opacity="0.9"/>
+                                    <stop offset="100%" stop-color="#0044ff" stop-opacity="0"/>
+                                </radialGradient>
+                                <filter id="glowFilter" x="-20%" y="-20%" width="140%" height="140%">
+                                    <feGaussianBlur stdDeviation="4" result="blur"/>
+                                    <feMerge>
+                                        <feMergeNode in="blur"/>
+                                        <feMergeNode in="SourceGraphic"/>
+                                    </feMerge>
+                                </filter>
+                            </defs>
+                            <circle cx="150" cy="150" r="134" fill="none" stroke="rgba(0,229,255,0.45)" stroke-width="2.5" stroke-dasharray="14 8 4 8" class="spin-slow" filter="url(#glowFilter)"/>
+                            <circle cx="150" cy="150" r="118" fill="none" stroke="rgba(255,179,0,0.65)" stroke-width="2" stroke-dasharray="32 16" class="spin-med"/>
+                            <circle cx="150" cy="150" r="100" fill="none" stroke="#00e5ff" stroke-width="6" stroke-dasharray="26 34" stroke-linecap="round" opacity="0.9" class="spin-fast" filter="url(#glowFilter)"/>
+                            <circle cx="150" cy="150" r="78" fill="rgba(0,40,80,0.4)" stroke="#00e5ff" stroke-width="2"/>
+                            <circle cx="150" cy="150" r="58" fill="url(#coreGlow)" class="pulse-core"/>
+                            <polygon points="150,108 186,170 114,170" fill="none" stroke="#ffffff" stroke-width="2.5" class="pulse-core"/>
+                            <circle cx="150" cy="150" r="20" fill="#ffffff" class="pulse-core" filter="url(#glowFilter)"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. HOW IT WORKS (4-STEP FLOW) -->
+        <section id="how-it-works" class="hud-section">
+            <div class="section-header">
+                <div>
+                    <div class="eyebrow">02 // System Architecture &amp; Voice Pipeline</div>
+                    <h2 class="section-title">How It <span>Works</span></h2>
+                </div>
+                <div class="eyebrow" style="color:var(--text-muted);">Tap a stage for talking point</div>
+            </div>
+
+            <div class="flow-grid" id="flow-grid">
+                <div class="hud-panel flow-card active" data-step="0" role="button" tabindex="0">
+                    <div class="flow-step">Step 01</div>
+                    <div class="flow-title">Voice / Text Input</div>
+                    <div class="flow-short">Wake word &amp; speech capture</div>
+                </div>
+
+                <div class="hud-panel flow-card" data-step="1" role="button" tabindex="0">
+                    <div class="flow-step">Step 02</div>
+                    <div class="flow-title">NLP Core</div>
+                    <div class="flow-short">Intent &amp; command reasoning</div>
+                </div>
+
+                <div class="hud-panel flow-card" data-step="2" role="button" tabindex="0">
+                    <div class="flow-step">Step 03</div>
+                    <div class="flow-title">Execution / Hardware</div>
+                    <div class="flow-short">IoT, scripts &amp; device control</div>
+                </div>
+
+                <div class="hud-panel flow-card" data-step="3" role="button" tabindex="0">
+                    <div class="flow-step">Step 04</div>
+                    <div class="flow-title">Audio / HUD Response</div>
+                    <div class="flow-short">Natural voice &amp; visual feedback</div>
+                </div>
+            </div>
+
+            <div class="hud-panel pitch-note">
+                <div id="pitch-title" class="pitch-note-title">Step 01 — Voice / Text Input</div>
+                <p id="pitch-body" class="pitch-note-body">
+                    A lightweight wake-word listener detects "Jarvis" instantly, filters background exhibition noise, and converts speech or typed text into a clean command packet.
+                </p>
+            </div>
+        </section>
+
+        <!-- 3. LIVE DIAGNOSTICS & KEY STATS -->
+        <section id="stats" class="hud-section">
+            <div class="section-header">
+                <div>
+                    <div class="eyebrow">03 // Live Diagnostics</div>
+                    <h2 class="section-title">Key <span>Performance Stats</span></h2>
+                </div>
+                <div class="eyebrow" style="color:var(--emerald);">● System Nominal</div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="hud-panel stat-card">
+                    <div class="stat-label">Response Time</div>
+                    <div class="stat-value"><span class="counter" data-target="18">18</span>ms</div>
+                    <div class="stat-bar-track"><div class="stat-bar-fill" data-width="92%"></div></div>
+                </div>
+
+                <div class="hud-panel stat-card">
+                    <div class="stat-label">Command Accuracy</div>
+                    <div class="stat-value gold"><span class="counter" data-target="98.4" data-decimals="1">98.4</span>%</div>
+                    <div class="stat-bar-track"><div class="stat-bar-fill gold" data-width="98%"></div></div>
+                </div>
+
+                <div class="hud-panel stat-card">
+                    <div class="stat-label">System Uptime</div>
+                    <div class="stat-value"><span class="counter" data-target="99.9" data-decimals="1">99.9</span>%</div>
+                    <div class="stat-bar-track"><div class="stat-bar-fill green" data-width="100%"></div></div>
+                </div>
+
+                <div class="hud-panel stat-card">
+                    <div class="stat-label">Power Draw</div>
+                    <div class="stat-value gold"><span class="counter" data-target="12">12</span>W</div>
+                    <div class="stat-bar-track"><div class="stat-bar-fill" data-width="35%"></div></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. IMPACT & FUTURE UPGRADES -->
+        <section id="future" class="hud-section">
+            <div class="section-header">
+                <div>
+                    <div class="eyebrow">04 // Judge Briefing</div>
+                    <h2 class="section-title">Impact &amp; <span>Future Upgrades</span></h2>
+                </div>
+                <div class="eyebrow" style="color:var(--text-muted);">Ready for Q&amp;A</div>
+            </div>
+
+            <div class="impact-grid">
+                <article class="hud-panel impact-card">
+                    <h3>◈ Real-World Use</h3>
+                    <ul>
+                        <li>Hands-free control for smart labs, classrooms, and homes.</li>
+                        <li>Helps students and engineers automate repetitive tasks quickly.</li>
+                        <li>Improves accessibility through natural voice interaction.</li>
+                    </ul>
+                </article>
+
+                <article class="hud-panel impact-card gold">
+                    <h3>◈ Safety &amp; Security</h3>
+                    <ul>
+                        <li>Sandboxed command execution prevents accidental system damage.</li>
+                        <li>Confirmation required before any critical hardware action.</li>
+                        <li>Runs core logic offline to protect user privacy.</li>
+                    </ul>
+                </article>
+
+                <article class="hud-panel impact-card">
+                    <h3>◈ Next Version (Mk-57)</h3>
+                    <ul>
+                        <li>Real-time camera vision for object and gesture recognition.</li>
+                        <li>Compact edge deployment on Raspberry Pi / Jetson hardware.</li>
+                        <li>Multi-language voice support for wider accessibility.</li>
+                    </ul>
+                </article>
+            </div>
+
+            <div class="closing-line">
+                <div class="closing-quote">"AT YOUR SERVICE, SIR."</div>
+                <a href="#home" class="btn-primary">↑ Back to Top</a>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        Mark 56 Jarvis • Science Exhibition Edition • Zero External Dependencies
+    </footer>
+
+    <div id="hud-toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            'use strict';
+
+            // Non-blocking toast helper (no alert())
+            var toastEl = document.getElementById('hud-toast');
+            var toastTimer = null;
+            function showToast(msg) {
+                if (!toastEl) return;
+                toastEl.textContent = msg;
+                toastEl.classList.add('show');
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(function () {
+                    toastEl.classList.remove('show');
+                }, 3000);
+            }
+
+            // 1. Safe Fullscreen API Toggle
+            var fsBtn = document.getElementById('btn-fullscreen');
+            var fsExpand = document.getElementById('fs-expand');
+            var fsExit = document.getElementById('fs-exit');
+            var fsLabel = document.getElementById('fs-label');
+
+            function updateFsUI() {
+                var isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+                if (fsExpand) fsExpand.style.display = isFs ? 'none' : 'inline';
+                if (fsExit) fsExit.style.display = isFs ? 'inline' : 'none';
+                if (fsLabel) fsLabel.textContent = isFs ? 'Exit Full' : 'Full Screen';
+            }
+
+            function toggleFullScreen() {
+                try {
+                    var isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+                    if (!isFs) {
+                        var el = document.documentElement;
+                        if (el.requestFullscreen) {
+                            var p = el.requestFullscreen();
+                            if (p && typeof p.catch === 'function') {
+                                p.catch(function () { showToast('Full Screen blocked by preview frame.'); });
+                            }
+                        } else if (el.webkitRequestFullscreen) {
+                            el.webkitRequestFullscreen();
+                        } else {
+                            showToast('Full Screen not supported here.');
+                        }
+                    } else if (document.exitFullscreen) {
+                        var ep = document.exitFullscreen();
+                        if (ep && typeof ep.catch === 'function') ep.catch(function () {});
+                    } else if (document.webkitExitFullscreen) {
+                        document.webkitExitFullscreen();
+                    }
+                } catch (err) {
+                    showToast('Full Screen unavailable in this frame.');
+                }
+            }
+
+            if (fsBtn) fsBtn.addEventListener('click', toggleFullScreen);
+            document.addEventListener('fullscreenchange', updateFsUI);
+            document.addEventListener('webkitfullscreenchange', updateFsUI);
+            document.addEventListener('keydown', function (e) {
+                if (e.key && e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    toggleFullScreen();
+                }
+            });
+
+            // 2. Interactive "How It Works" Talking Points
+            var steps = [
+                {
+                    title: 'Step 01 — Voice / Text Input',
+                    body: 'A lightweight wake-word listener detects "Jarvis" instantly, filters background exhibition noise, and converts speech or typed text into a clean command packet.'
+                },
+                {
+                    title: 'Step 02 — NLP Core',
+                    body: 'The natural language processor identifies the user\'s intent, extracts key parameters (like device name or value), and picks the safest execution route.'
+                },
+                {
+                    title: 'Step 03 — Execution / Hardware Control',
+                    body: 'Validated commands trigger local scripts, API calls, or connected IoT/microcontroller relays inside a sandboxed environment.'
+                },
+                {
+                    title: 'Step 04 — Audio / HUD Response',
+                    body: 'Mark 56 Jarvis confirms the action immediately with natural synthesized speech and updates the on-screen HUD telemetry.'
+                }
+            ];
+
+            var flowCards = document.querySelectorAll('.flow-card');
+            var pitchTitle = document.getElementById('pitch-title');
+            var pitchBody = document.getElementById('pitch-body');
+
+            flowCards.forEach(function (card) {
+                function activate() {
+                    var idx = parseInt(card.getAttribute('data-step') || '0', 10);
+                    var data = steps[idx];
+                    if (!data) return;
+                    flowCards.forEach(function (c) { c.classList.remove('active'); });
+                    card.classList.add('active');
+                    if (pitchTitle) pitchTitle.textContent = data.title;
+                    if (pitchBody) pitchBody.textContent = data.body;
+                }
+                card.addEventListener('click', activate);
+                card.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        activate();
+                    }
+                });
+            });
+
+            // 3. Stats Counters & Bars (with safe fallback)
+            var animated = false;
+            function animateStats() {
+                if (animated) return;
+                animated = true;
+
+                document.querySelectorAll('.counter').forEach(function (el) {
+                    var target = parseFloat(el.getAttribute('data-target') || '0');
+                    var decimals = parseInt(el.getAttribute('data-decimals') || '0', 10);
+                    var start = performance.now();
+                    var duration = 900;
+
+                    function tick(now) {
+                        var p = Math.min((now - start) / duration, 1);
+                        var val = target * (1 - Math.pow(1 - p, 3));
+                        el.textContent = decimals > 0 ? val.toFixed(decimals) : Math.floor(val);
+                        if (p < 1) {
+                            requestAnimationFrame(tick);
+                        } else {
+                            el.textContent = decimals > 0 ? target.toFixed(decimals) : target;
+                        }
+                    }
+                    requestAnimationFrame(tick);
+                });
+
+                document.querySelectorAll('.stat-bar-fill').forEach(function (bar) {
+                    bar.style.width = bar.getAttribute('data-width') || '0%';
+                });
+            }
+
+            var statsSection = document.getElementById('stats');
+            if (statsSection && typeof IntersectionObserver !== 'undefined') {
+                try {
+                    var obs = new IntersectionObserver(function (entries) {
+                        entries.forEach(function (entry) {
+                            if (entry.isIntersecting) {
+                                animateStats();
+                                obs.disconnect();
+                            }
+                        });
+                    }, { threshold: 0.25 });
+                    obs.observe(statsSection);
+                    // Fallback in case observer doesn't fire in embedded viewers
+                    setTimeout(animateStats, 1500);
+                } catch (e) {
+                    animateStats();
+                }
+            } else {
+                animateStats();
+            }
+
+            // 4. Active Nav Link Highlighting
+            var navLinks = document.querySelectorAll('.nav-links a');
+            var sections = document.querySelectorAll('section.hud-section');
+            if (typeof IntersectionObserver !== 'undefined') {
+                try {
+                    var navObs = new IntersectionObserver(function (entries) {
+                        entries.forEach(function (entry) {
+                            if (entry.isIntersecting) {
+                                var id = entry.target.getAttribute('id');
+                                navLinks.forEach(function (a) {
+                                    a.classList.toggle('active', a.getAttribute('href') === '#' + id);
+                                });
+                            }
+                        });
+                    }, { threshold: 0.35 });
+                    sections.forEach(function (s) { navObs.observe(s); });
+                } catch (e) {}
+            }
+        });
+    </script>
+</body>
+</html>
